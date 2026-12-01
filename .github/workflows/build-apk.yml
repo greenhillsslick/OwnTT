@@ -17,8 +17,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v2
+      - name: Set up Android SDK (manual)
+        run: |
+          set -o pipefail
+          {
+            set -e
+            mkdir -p /tmp/android-sdk/cmdline-tools
+            curl -sSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
+            mv /tmp/cmdtools/cmdline-tools /tmp/android-sdk/cmdline-tools/latest
+            export ANDROID_HOME=/tmp/android-sdk
+            export ANDROID_SDK_ROOT=$ANDROID_HOME
+            yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$ANDROID_HOME --licenses > /dev/null 2>&1 || true
+            $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$ANDROID_HOME "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+            echo "ANDROID_HOME=/tmp/android-sdk" >> $GITHUB_ENV
+          } 2>&1 | tee -a /tmp/build.log
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -31,7 +44,7 @@ jobs:
         id: build
         run: |
           set -o pipefail
-          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a /tmp/build.log
 
       - name: Publish build log branch on failure
         if: failure()
@@ -39,7 +52,7 @@ jobs:
           git config user.name "actions-bot"
           git config user.email "actions@github.com"
           git checkout -b build-log-${{ github.run_id }}
-          cp /tmp/build.log build-log.txt
+          { echo "Build log of failed run ${{ github.run_id }}:"; cat /tmp/build.log 2>/dev/null || echo "(no build log)"; } > build-log.txt
           git add build-log.txt
           git commit -m "build log of failed run ${{ github.run_id }}"
           git push origin "HEAD:refs/heads/build-log-${{ github.run_id }}"
