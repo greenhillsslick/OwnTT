@@ -46,16 +46,24 @@ jobs:
           set -o pipefail
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee -a /tmp/build.log
 
-      - name: Publish build log branch on failure
+      - name: Publish build log on failure
         if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          curl -sS -X POST https://api.github.com/repos/${{ github.repository }}/issues \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -F "title=Build log of failed run ${{ github.run_id }}" \
+            -F "body=@/tmp/build.log"
+          echo "--- also pushing branch as backup ---"
           git config user.name "actions-bot"
           git config user.email "actions@github.com"
-          git checkout -b build-log-${{ github.run_id }}
+          git checkout -b build-log-${{ github.run_id }} || true
           { echo "Build log of failed run ${{ github.run_id }}:"; cat /tmp/build.log 2>/dev/null || echo "(no build log)"; } > build-log.txt
           git add build-log.txt
-          git commit -m "build log of failed run ${{ github.run_id }}"
-          git push origin "HEAD:refs/heads/build-log-${{ github.run_id }}"
+          git commit -m "build log of failed run ${{ github.run_id }}" || true
+          git push origin "HEAD:refs/heads/build-log-${{ github.run_id }}" || true
 
       - name: Publish APK to GitHub Release
         if: success()
