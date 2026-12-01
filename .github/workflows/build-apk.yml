@@ -50,21 +50,28 @@ jobs:
         if: failure()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
         run: |
-          curl -sS -X POST https://api.github.com/repos/${{ github.repository }}/issues \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            --data-urlencode "title=Build log of failed run ${{ github.run_id }}" \
-            --data-urlencode "body@/tmp/build.log" \
-            -w "\nHTTP_STATUS:%{http_code}\n"
-          echo "--- also pushing branch as backup ---"
-          git config user.name "actions-bot"
-          git config user.email "actions@github.com"
-          git checkout -b build-log-${{ github.run_id }} || true
-          { echo "Build log of failed run ${{ github.run_id }}:"; cat /tmp/build.log 2>/dev/null || echo "(no build log)"; } > build-log.txt
-          git add build-log.txt
-          git commit -m "build log of failed run ${{ github.run_id }}" || true
-          git push origin "HEAD:refs/heads/build-log-${{ github.run_id }}" || true
+          python3 - <<'PYEOF'
+          import json, os, urllib.request
+          log = open('/tmp/build.log', encoding='utf-8', errors='replace').read()
+          payload = json.dumps({
+              "title": "Build log of failed run " + os.environ["RUN_ID"],
+              "body": log,
+          }).encode()
+          req = urllib.request.Request(
+              "https://api.github.com/repos/" + os.environ["REPO"] + "/issues",
+              data=payload,
+              headers={
+                  "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              },
+          )
+          resp = urllib.request.urlopen(req)
+          print(json.load(resp)["html_url"])
+          PYEOF
 
       - name: Publish APK to GitHub Release
         if: success()
