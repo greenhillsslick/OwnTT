@@ -42,7 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun FeedScreen(viewModel: FeedViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showInterestsSheet by remember { mutableStateOf(false) }
+    var showInterestsScreen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val currentIndex by remember {
         derivedStateOf { listState.firstVisibleItemIndex }
@@ -57,7 +57,7 @@ fun FeedScreen(viewModel: FeedViewModel) {
                 ),
                 title = { Text("OwnTT") },
                 actions = {
-                    IconButton(onClick = { showInterestsSheet = true }) {
+                    IconButton(onClick = { showInterestsScreen = true }) {
                         Icon(
                             imageVector = Icons.Filled.Settings,
                             contentDescription = "Intereses del feed",
@@ -68,9 +68,18 @@ fun FeedScreen(viewModel: FeedViewModel) {
             )
         },
     ) { padding ->
-        if (state.videos.isEmpty() && !state.isLoading) {
+        if (showInterestsScreen) {
+            InterestsScreen(
+                currentInterests = state.interests,
+                onBack = { showInterestsScreen = false },
+                onApply = { interests ->
+                    viewModel.setInterests(interests)
+                    showInterestsScreen = false
+                },
+            )
+        } else if (state.videos.isEmpty() && !state.isLoading) {
             EmptyFeedState(
-                onChooseInterests = { showInterestsSheet = true },
+                onChooseInterests = { showInterestsScreen = true },
                 modifier = Modifier.padding(padding),
             )
         } else {
@@ -95,17 +104,6 @@ fun FeedScreen(viewModel: FeedViewModel) {
                     }
                 }
             }
-        }
-
-        if (showInterestsSheet) {
-            InterestSheet(
-                currentInterests = state.interests,
-                onDismiss = { showInterestsSheet = false },
-                onApply = { interests ->
-                    viewModel.setInterests(interests)
-                    showInterestsSheet = false
-                },
-            )
         }
     }
 }

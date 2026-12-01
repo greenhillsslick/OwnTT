@@ -54,7 +54,7 @@ app/src/main/java/com/owntt/app/
         ├── FeedScreen.kt        # Feed vertical a pantalla completa
         ├── FeedViewModel.kt     # Estado del feed (lista + intereses + likes)
         ├── VideoFeedItem.kt     # Video a pantalla completa con gestos y acciones
-        └── InterestSheet.kt     # Hoja de selección de intereses
+        └── InterestsScreen.kt   # Pantalla completa de selección de categorías
 ```
 
 ## Cómo funciona el motor de recomendaciones
