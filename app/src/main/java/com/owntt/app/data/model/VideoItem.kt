@@ -3,9 +3,8 @@ package com.owntt.app.data.model
 /**
  * Un video del feed.
  *
- * [isTrending] existe para marcar contenido trending. El motor de
- * recomendaciones NUNCA lo devuelve al feed: se excluye explícitamente,
- * para que la app solo muestre lo recomendado para el usuario.
+ * [source]: "tiktok" si viene de una cuenta de TikTok, "demo" si es de
+ * muestra local. [hashtags] se usa para el filtro opcional por intereses.
  */
 data class VideoItem(
     val id: String,
@@ -20,5 +19,6 @@ data class VideoItem(
     val comments: Long,
     val shares: Long,
     val liked: Boolean = false,
-    val isTrending: Boolean = false,
+    val hashtags: List<String> = emptyList(),
+    val source: String = "demo",
 )
