@@ -201,7 +201,7 @@ class TikTokService {
             connection.disconnect()
             throw IOException("TikTok respondió con código $code. Puede que el acceso esté restringido: inténtalo más tarde o usa los videos de muestra.")
         }
-        return connection.inputStream.use { it.readText() }.also { connection.disconnect() }
+        return connection.inputStream.bufferedReader().use { it.readText() }.also { connection.disconnect() }
     }
 
     private companion object {

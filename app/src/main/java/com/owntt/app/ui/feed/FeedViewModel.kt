@@ -134,14 +134,14 @@ class FeedViewModel(
                         liked = !video.liked,
                         likes = video.likes + if (video.liked) -1 else 1,
                     )
-                ),
+                },
                 videos = state.videos.map { video ->
                     if (video.id != videoId) video
                     else video.copy(
                         liked = !video.liked,
                         likes = video.likes + if (video.liked) -1 else 1,
                     )
-                ),
+                },
             )
         }
     }
