@@ -54,8 +54,9 @@ jobs:
           curl -sS -X POST https://api.github.com/repos/${{ github.repository }}/issues \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            -F "title=Build log of failed run ${{ github.run_id }}" \
-            -F "body=@/tmp/build.log"
+            --data-urlencode "title=Build log of failed run ${{ github.run_id }}" \
+            --data-urlencode "body@/tmp/build.log" \
+            -w "\nHTTP_STATUS:%{http_code}\n"
           echo "--- also pushing branch as backup ---"
           git config user.name "actions-bot"
           git config user.email "actions@github.com"
