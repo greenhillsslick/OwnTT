@@ -70,12 +70,10 @@ fun FeedScreen(viewModel: FeedViewModel) {
     ) { padding ->
         if (showInterestsScreen) {
             InterestsScreen(
-                currentInterests = state.interests,
+                selectedInterests = state.interests,
+                onToggle = viewModel::toggleInterest,
                 onBack = { showInterestsScreen = false },
-                onApply = { interests ->
-                    viewModel.setInterests(interests)
-                    showInterestsScreen = false
-                },
+                modifier = Modifier.padding(padding),
             )
         } else if (state.videos.isEmpty() && !state.isLoading) {
             EmptyFeedState(

@@ -20,10 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,22 +32,26 @@ import com.owntt.app.ui.theme.PinkAccent
 /**
  * Pantalla completa para elegir las categorías (intereses) sobre las que
  * se calcula el feed de recomendaciones. Es una pantalla normal, no un
- * modal: así los chips y el botón responden siempre a los toques sin
- * interferencia de gestos. Solo videos de los intereses elegidos entran
- * al feed; nada trending ni sugerido se incluye nunca.
+ * modal: así los chips responden siempre a los toques.
+ *
+ * La selección se recibe como estado externo ([selectedInterests], que
+ * viene del ViewModel): cada toque en un chip llama a [onToggle] y la
+ * UI se recompone al instante, mostrando la categoría marcada/desmarcada
+ * y actualizando el feed en vivo. Solo videos de los intereses elegidos
+ * entran al feed; nada trending ni sugerido se incluye nunca.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InterestsScreen(
-    currentInterests: Set<String>,
+    selectedInterests: Set<String>,
+    onToggle: (String) -> Unit,
     onBack: () -> Unit,
-    onApply: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val allInterests = remember { FeedRepository().allInterests() }
-    var selected by remember { mutableStateOf(currentInterests.toMutableSet()) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
@@ -76,15 +77,16 @@ fun InterestsScreen(
         }
 
         Text(
-            text = "Elige las categorías que te interesan. Tu feed mostrará " +
-                "solo videos recomendados de estas categorías. Nunca aparecen " +
-                "videos trending ni sugerencias de contenido que no te interese.",
+            text = "Toca las categorías que te interesan. Tu feed se actualiza " +
+                "en vivo con solo videos recomendados de esas categorías. " +
+                "Nunca aparecen videos trending ni sugerencias de contenido " +
+                "que no te interese.",
             color = Color.White.copy(alpha = 0.75f),
             modifier = Modifier.padding(bottom = 16.dp),
         )
 
         Text(
-            text = "${selected.size} seleccionada(s)",
+            text = "${selectedInterests.size} seleccionada(s)",
             style = MaterialTheme.typography.bodySmall,
             color = PinkAccent,
             modifier = Modifier.padding(bottom = 12.dp),
@@ -96,19 +98,16 @@ fun InterestsScreen(
         ) {
             allInterests.forEach { interest ->
                 FilterChip(
-                    selected = interest in selected,
-                    onClick = {
-                        if (interest in selected) selected.remove(interest)
-                        else selected.add(interest)
-                    },
+                    selected = interest in selectedInterests,
+                    onClick = { onToggle(interest) },
                     label = { Text(interest) },
                 )
             }
         }
 
         Button(
-            onClick = { onApply(selected.toSet()) },
-            enabled = selected.isNotEmpty(),
+            onClick = onBack,
+            enabled = selectedInterests.isNotEmpty(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)

@@ -50,6 +50,20 @@ class FeedViewModel(
         refresh()
     }
 
+    /**
+     * Alterna un interés y recalcula las recomendaciones en vivo:
+     * cada toque en una categoría actualiza el feed inmediatamente.
+     */
+    fun toggleInterest(interest: String) {
+        _uiState.update { state ->
+            val next = state.interests.toMutableSet()
+            if (interest in next) next.remove(interest)
+            else next.add(interest)
+            state.copy(interests = next)
+        }
+        refresh()
+    }
+
     /** Duplica el like y actualiza el estado del video. */
     fun toggleLike(videoId: String) {
         _uiState.update { state ->
