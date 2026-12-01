@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -260,7 +261,7 @@ fun VideoFeedItem(
                 tint = PinkAccent,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(burst.x, burst.y)
+                    .offset { IntOffset(burst.x.roundToInt(), burst.y.roundToInt()) }
                     .size(110.dp)
                     .alpha(heartAlpha.value.coerceIn(0f, 1f)),
             )
