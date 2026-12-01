@@ -89,6 +89,11 @@ fun VideoFeedItem(
         player.setMediaItem(MediaItem.fromUri(Uri.parse(video.videoUrl)))
         player.prepare()
     }
+    // --- Estado visual del reproductor ---
+    var isPlaying by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var isMuted by remember { mutableStateOf(false) }
+
     // Solo el video visible en pantalla reproduce; los demás quedan en pausa.
     LaunchedEffect(isCurrentPage) {
         player.playWhenReady = isCurrentPage
@@ -109,10 +114,6 @@ fun VideoFeedItem(
         onDispose { player.release() }
     }
 
-    // --- Estado visual del reproductor ---
-    var isPlaying by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var isMuted by remember { mutableStateOf(false) }
     LaunchedEffect(isMuted) {
         player.setVolume(if (isMuted) 0f else 1f)
     }
@@ -150,15 +151,14 @@ fun VideoFeedItem(
         // Video
         AndroidView(
             factory = { ctx: Context ->
-                PlayerView(ctx).apply {
-                    layoutParams = FrameLayout.LayoutParams(
+                PlayerView(ctx).also { view ->
+                    view.layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
-                    player = this@VideoFeedItem.player
-                    useController = false
-                    resizeMode = PlayerView.RESIZE_MODE_ZOOM
-                    setBackgroundColor(Color.Black.hashCode())
+                    view.player = player
+                    view.useController = false
+                    view.setBackgroundColor(Color.Black.hashCode())
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -364,9 +364,9 @@ private fun ActionButton(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .size(48.dp)
-            .pointerInput { detectTapGestures(onTap = { onClick() }) },
+            modifier = Modifier
+                .size(48.dp)
+                .pointerInput("action-$label") { detectTapGestures(onTap = { onClick() }) },
     ) {
         Box(
             contentAlignment = Alignment.Center,
