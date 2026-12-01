@@ -51,7 +51,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorStop
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -61,9 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.ExoPlayerView
 import androidx.media3.ui.PlayerView
 import coil.compose.rememberAsyncImagePainter
 import com.owntt.app.data.model.VideoItem
@@ -95,6 +92,18 @@ fun VideoFeedItem(
     // Solo el video visible en pantalla reproduce; los demás quedan en pausa.
     LaunchedEffect(isCurrentPage) {
         player.playWhenReady = isCurrentPage
+        if (isCurrentPage) {
+            // Actualiza progreso y estado de reproducción del video visible.
+            while (true) {
+                isPlaying = player.isPlaying
+                progress = if (player.duration > 0) {
+                    player.currentPosition.toFloat() / player.duration.toFloat()
+                } else {
+                    0f
+                }
+                delay(500)
+            }
+        }
     }
     DisposableEffect(video.id) {
         onDispose { player.release() }
@@ -106,23 +115,6 @@ fun VideoFeedItem(
     var isMuted by remember { mutableStateOf(false) }
     LaunchedEffect(isMuted) {
         player.setVolume(if (isMuted) 0f else 1f)
-    }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-            }
-
-            override fun onPositionChanged(positionMs: Long) {
-                progress = if (player.duration > 0) {
-                    positionMs.toFloat() / player.duration.toFloat()
-                } else {
-                    0f
-                }
-            }
-        }
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
     }
 
     // --- Corazón de doble tap ---
@@ -158,7 +150,7 @@ fun VideoFeedItem(
         // Video
         AndroidView(
             factory = { ctx: Context ->
-                ExoPlayerView(ctx).apply {
+                PlayerView(ctx).apply {
                     layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -178,12 +170,10 @@ fun VideoFeedItem(
                 .fillMaxSize()
                 .background(
                     brush = Brush.verticalGradient(
-                        colorStops = listOf(
-                            ColorStop(0f, Color.Black.copy(alpha = 0.75f)),
-                            ColorStop(0.25f, Color.Transparent),
-                            ColorStop(0.7f, Color.Transparent),
-                            ColorStop(1f, Color.Black.copy(alpha = 0.85f)),
-                        ),
+                        0f to Color.Black.copy(alpha = 0.75f),
+                        0.25f to Color.Transparent,
+                        0.7f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.85f),
                     ),
                 ),
         )
@@ -262,14 +252,15 @@ fun VideoFeedItem(
         }
 
         // Corazón de doble tap
-        if (heartBurst != null) {
+        val burst = heartBurst
+        if (burst != null) {
             Icon(
                 imageVector = Icons.Filled.Favorite,
                 contentDescription = null,
                 tint = PinkAccent,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(heartBurst.x, heartBurst.y)
+                    .offset(burst.x, burst.y)
                     .size(110.dp)
                     .alpha(heartAlpha.value.coerceIn(0f, 1f)),
             )
@@ -332,19 +323,18 @@ fun VideoFeedItem(
             )
 
             // Disco de música girando
-            val spin = rememberInfiniteTransition(label = "music-disc") {
-                animateFloat(
-                    initialValue = 0f,
-                    targetValue = 360f,
-                    animationSpec = infiniteRepeatable(tween(4000), RepeatMode.Restart),
-                )
-            }
+            val spin = rememberInfiniteTransition(label = "music-disc")
+            val rotation by spin.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(tween(4000), RepeatMode.Restart),
+            )
             Image(
                 painter = rememberAsyncImagePainter(video.coverUrl),
                 contentDescription = null,
                 modifier = Modifier
                     .size(48.dp)
-                    .rotate(spin.value)
+                    .rotate(rotation)
                     .background(Color.Black, CircleShape),
                 contentScale = ContentScale.Crop,
             )

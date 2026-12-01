@@ -2,10 +2,12 @@ package com.owntt.app.ui.feed
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.LazyVerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -13,11 +15,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle()
 
 /**
  * Pantalla principal de OwnTT: un feed vertical de videos a pantalla
@@ -39,7 +43,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun FeedScreen(viewModel: FeedViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showInterestsSheet by remember { mutableStateOf(false) }
-    val pagerState = rememberPagerState(initialPage = 0)
+    val listState = rememberLazyListState()
+    val currentIndex by remember {
+        derivedStateOf { listState.firstVisibleItemIndex }
+    }
 
     Scaffold(
         topBar = {
@@ -72,17 +79,20 @@ fun FeedScreen(viewModel: FeedViewModel) {
                     .fillMaxSize()
                     .padding(padding),
             ) {
-                LazyVerticalPager(
-                    state = pagerState,
-                    beyondBoundsPageCount = 1,
-                    userScrollEnabled = true,
-                ) { page ->
-                    val video = state.videos.getOrNull(page) ?: return@LazyVerticalPager
-                    VideoFeedItem(
-                        video = video,
-                        isCurrentPage = page == pagerState.currentPage,
-                        onLike = viewModel::toggleLike,
-                    )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    itemsIndexed(
+                        items = state.videos,
+                        key = { _, video -> video.id },
+                    ) { index, video ->
+                        VideoFeedItem(
+                            video = video,
+                            isCurrentPage = index == currentIndex,
+                            onLike = viewModel::toggleLike,
+                        )
+                    }
                 }
             }
         }
@@ -110,11 +120,11 @@ private fun EmptyFeedState(
             .fillMaxSize()
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = "Tu feed espera tus intereses",
-            style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall,
             color = Color.White,
         )
         Text(

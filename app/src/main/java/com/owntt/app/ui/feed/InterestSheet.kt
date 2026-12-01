@@ -41,13 +41,6 @@ fun InterestSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                "Intereses del feed",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        },
     ) {
         Column(
             modifier = Modifier
@@ -55,6 +48,12 @@ fun InterestSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
+            Text(
+                text = "Intereses del feed",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
             Text(
                 text = "Tu feed mostrará solo videos recomendados de estos intereses. " +
                     "Nunca aparecen videos trending ni sugerencias de contenido que no te interese.",
